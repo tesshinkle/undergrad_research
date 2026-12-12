@@ -5,10 +5,6 @@ format: html
 editor: visual
 ---
 
-## Research Ideas
-
-Idea One:\
-I want to continue what I did in the spring with either more sports and comparing the ages with best success while also implementing training and testing with my past model as well as checking accuracy of my past model (AUC, ROC, Confusion Matrix, etc.) I also want to add variables into my F1 model from the spring such as how often a driver switched teams( whether they've been on one team their entire career or like 5). Also I want to add in the variable of the length they stay at each team, whether thats the average or some other measure.
 
 ```{r}
 #| echo: false
@@ -22,6 +18,7 @@ require(mgcv)
 require(caret)
 require(lme4)
 require(gt)
+require(patchwork)
 
 F1_data = read.csv("Fall Data/F1_data.csv")
 motogp_data = read.csv("Fall Data/motogp_data.csv")
@@ -30,23 +27,39 @@ nascar_data = read.csv("Fall Data/nascar_data.csv")
 theme_set(theme_bw())
 ```
 
-## Exploratory Data Analysis
+## Introduction and Background
 
-The following EDA covers data in Formula One, NASCAR, and MotoGP.
+The project looks into data from Formula One, NASCAR and MotoGP over the span of ten years (2016-2025). The data for each sport was accessed through R packages and an API. The individual data sets for each motorsport comprise of multiple variables providing statistics about each individual driver at the end of each season. This research project primarily looks at the impact of age on success in each motorsport. While the age of each driver is the main focus of this analysis, other variables were also looked at in combination with age as an impact on success.
 
-### Formula One
+## Methods
 
-The scatter plot below demonstrates the relationship between Formula One driver's age and the points they get in a season. We see a non-linear relationship between the points with a peak from the loess curve applied to the plot appearing at a little over thirty years of age.
+The first step in the analysis of the impact of age on success in the three motorsports previously mentioned is exploratory data analysis. Through the exploratory data analysis, we look at several descriptive plots including scatter plots and violin plots. Also during exploratory data analysis an unsupervised learning technique is used to create unbiased groups for teams, through Jenks natural breaks clustering.
+
+The scatter plots below demonstrates the relationship between a driver's age and success in their respective motorsports. The definition of success in this case is the cumulation of points a driver has at the end of each season. The first scatter plot is of the Formula One driver's age and the points they get in a season. We see a non-linear relationship between the points with a peak from the loess curve applied to the plot appearing at a little over thirty years of age. The second scatter plot is of the NASCAR driver's age and and the point they got in a season. The plot also shows a clear non-linear relationship with the loess curve applies. The curve in the NASCAR plot peak over age forty rather than the thirties of the Formula One drivers. The scatter plot of the NASCAR drivers also has a steeper drop-off after the peak at age forty compared to the F1 plot that has a gentle downward trend after the peak. The third scatter plot shows the trend between the MotoGP's driver's age and success. In this plot we also see non-linear trend. The loess line mapping the non-linear trend does still appear to have an overall downward trend rather than an an upward then downward trend with a peak. 
 
 ```{r}
 #| echo: false
 #| message: false
 #| warning: false
+
+
 F1_data |>
   ggplot(aes(driver_age, driver_points)) + geom_jitter(alpha = 0.5, size = 3) + stat_smooth() + labs(title = "Relationship Between Age and Success in F1", 
        x = "Age" , y = "Points")
+nascar_data |>
+  ggplot(aes(Age, points)) + geom_point(position = position_jitter(), alpha=0.5, size = 3) +
+  labs(title = "Relationship Between Age and Success in NASCAR", 
+       x = "Age" , y = "Points") + stat_smooth(method = "loess") + ylim(0,1550)
+
+motogp_data |>
+  ggplot(aes(age, points)) + geom_point(position = position_jitter(), alpha=0.5, size = 3) +
+  labs(title = "Relationship Between Age and Success in MotoGP", 
+       x = "Age" , y = "Points") + stat_smooth()
+
+
 ```
-In Formula One constructors, or teams, are often referred to as top, midfield, or bottom teams. To recreate this and not create the grouping through bias by selecting the perceived "top teams" I did a one dimensional Jenks clustering analysis on the total points a team has for each season. The number of clusters, k, were predetermined to be 3, to mimic the three groups teams are put into in F1. In the table output of the cluster groups we see that the bottom teams have minimum points of 0 and maximum points of 202. The middle teams have minimum points of 275 and maximum points of 522. The top teams have minimum points of 554 and maximum points of 860. 
+
+In Formula One constructors, or teams, are often referred to as top, midfield, or bottom teams based on their perfomance and likelihood of winning races and championships. This also occurs in NASCAR and MotoGP just under different monikers. To recreate this and not create the grouping through bias by selecting the perceived "top teams" I did a one dimensional Jenks clustering analysis on the total points a team has for each season. The number of clusters, k, were predetermined to be 3, to mimic the three groups teams are put into in F1, NASCAR, and MotoGP. In the table output below of the cluster groups for F1 we see that the bottom teams have minimum points of 0 and maximum points of 202. The middle teams have minimum points of 275 and maximum points of 522. The top teams have minimum points of 554 and maximum points of 860.
 
 ```{r}
 #| echo: false
@@ -67,8 +80,7 @@ F1_data |>
   )
 ```
 
-The violin plots below show the distribution of the table output from above.
-
+The violin plots below show the distribution of the table output from above. The violin plot gives a better visual of the distribution of teams and how many points they have per season in each group. While the bottom teams have a maximum of nearly 205 points we can see that the bottom teams group up on the lower end of the points range. This also occurs with the top teams, although the teams are more distributed in this cluster than the cluster of the bottom teams. 
 
 ```{r}
 #| echo: false
@@ -82,9 +94,6 @@ F1_data |>
 
 ```
 
-### NASCAR
-
-### MotoGP
 
 ## Modeling
 
